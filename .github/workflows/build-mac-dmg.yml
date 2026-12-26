@@ -84,7 +84,7 @@ jobs:
           ver, tag, tar, sha, size = sys.argv[1:6]
           manifest = {
               "version": ver,
-              "notes": "Clean build: telemetry removed, updater via owner GitHub repo, Emerald & Champagne redesign.",
+              "notes": "Clean build: telemetry removed, updater via owner GitHub repo, Professional redesign.",
               "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "release_page_url": f"https://github.com/mgrrifat/museprime/releases/tag/{tag}",
               "platforms": {
@@ -132,7 +132,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="macos-dmg-v${VER}-clean"
-          NOTES="MusePrime ${VER} macOS Apple Silicon (arm64) DMG, built from this repo, clean-mac branch (fork of shihabx01/museprime) with telemetry and diagnostic upload removed, updater repointed to this repo for in-app updates, plus Emerald & Champagne redesign. Ad-hoc signed, not notarized: on first launch right-click the app and choose Open, or remove quarantine. Requires macOS 14+."
+          NOTES="MusePrime ${VER} macOS Apple Silicon (arm64) DMG, built from this repo, clean-mac branch (fork of shihabx01/museprime) with telemetry and diagnostic upload removed, updater repointed to this repo for in-app updates, plus Professional redesign. Ad-hoc signed, not notarized: on first launch right-click the app and choose Open, or remove quarantine. Requires macOS 14+."
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
           else
