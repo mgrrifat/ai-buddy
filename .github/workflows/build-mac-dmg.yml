@@ -1,4 +1,4 @@
-name: Build MusePrime macOS DMG (Apple Silicon)
+name: Build AI Buddy macOS DMG (Apple Silicon)
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - name: Check out MusePrime source (this repo, clean-mac branch)
+      - name: Check out AI Buddy source (this repo, clean-mac branch)
         uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -51,10 +51,16 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Generate AI Buddy icons
+        run: |
+          base64 -D -i assets/aibuddy-icon.png.b64 -o public/aibuddy-logo.png
+          cp public/aibuddy-logo.png public/aibuddy-logo-rounded.png
+          npx tauri icon public/aibuddy-logo.png
+
       - name: Fetch sing-box sidecar (darwin arm64)
         run: node scripts/fetch-sing-box.mjs --targets aarch64-apple-darwin
 
-      - name: Build MusePrime DMG (Tauri, aarch64-apple-darwin)
+      - name: Build AI Buddy DMG (Tauri, aarch64-apple-darwin)
         run: npm run tauri -- build --target aarch64-apple-darwin --bundles dmg,app --config src-tauri/tauri.macos.conf.json --ci
 
       - name: Verify and stage DMG
@@ -70,26 +76,26 @@ jobs:
           echo "Built DMG: $DMG"
           echo "Built APP: $APP"
           mkdir -p out
-          OUT="MusePrime_${VER}_aarch64_clean.dmg"
+          OUT="AIBuddy_${VER}_aarch64_clean.dmg"
           cp "$DMG" "out/$OUT" || exit 1
           (cd out && shasum -a 256 "$OUT" > "$OUT.sha256" && cat "$OUT.sha256" && ls -lh)
           if [ -n "$APP" ]; then
-            TAR="MusePrime_${VER}_aarch64.app.tar.gz"
+            TAR="AIBuddy_${VER}_aarch64.app.tar.gz"
             tar -czf "out/$TAR" -C "$(dirname "$APP")" "$(basename "$APP")"
             TAR_SHA=$(shasum -a 256 "out/$TAR" | awk '{print $1}')
             TAR_SIZE=$(stat -f%z "out/$TAR")
-            TAG="macos-dmg-v${VER}-clean"
+            TAG="v${VER}"
             python3 - "$VER" "$TAG" "$TAR" "$TAR_SHA" "$TAR_SIZE" <<'PYEOF'
           import json, sys, datetime
           ver, tag, tar, sha, size = sys.argv[1:6]
           manifest = {
               "version": ver,
-              "notes": "Clean build: telemetry removed, updater via owner GitHub repo, Professional redesign.",
+              "notes": "AI Buddy: your accounts, your projects, your computer, your data. No telemetry.",
               "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-              "release_page_url": f"https://github.com/mgrrifat/museprime/releases/tag/{tag}",
+              "release_page_url": f"https://github.com/mgrrifat/ai-buddy/releases/tag/{tag}",
               "platforms": {
                   "macos": {
-                      "url": f"https://github.com/mgrrifat/museprime/releases/download/{tag}/{tar}",
+                      "url": f"https://github.com/mgrrifat/ai-buddy/releases/download/{tag}/{tar}",
                       "sha256": sha,
                       "filename": tar,
                       "size": int(size),
@@ -116,7 +122,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: museprime-macos-arm64-dmg
+          name: aibuddy-macos-arm64-dmg
           path: |
             out/*.dmg
             out/*.sha256
@@ -131,10 +137,10 @@ jobs:
           FILE: ${{ steps.stage.outputs.file }}
         run: |
           set -euo pipefail
-          TAG="macos-dmg-v${VER}-clean"
-          NOTES="MusePrime ${VER} macOS Apple Silicon (arm64) DMG, built from this repo, clean-mac branch (fork of shihabx01/museprime) with telemetry and diagnostic upload removed, updater repointed to this repo for in-app updates, plus Professional redesign. Ad-hoc signed, not notarized: on first launch right-click the app and choose Open, or remove quarantine. Requires macOS 14+."
+          TAG="v${VER}"
+          NOTES="AI Buddy ${VER} for macOS Apple Silicon (arm64). Multi-account AI workspace: Muse, Gemini, ChatGPT, Claude and more working on the same project, computer use with your approval, all data on your Mac. No telemetry, no official server. Ad-hoc signed, not notarized: first launch right-click the app and choose Open. Requires macOS 14+."
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "MusePrime ${VER} macOS DMG (arm64, clean + redesign)" --notes "$NOTES"
+            gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "AI Buddy ${VER} macOS DMG (arm64, clean + redesign)" --notes "$NOTES"
           fi
