@@ -32,3 +32,5 @@ Build retry 3, 2026-12-27.
 Build retry 4, 2026-12-27.
 
 Phases 1-3 shipped in v1.1.0 pending build verification.
+
+Build retry 5, 2026-12-27 01:50 Asia/Dhaka (runner capacity, run 18 cancelled with no steps).
