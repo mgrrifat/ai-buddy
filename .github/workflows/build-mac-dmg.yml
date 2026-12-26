@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     name: macOS arm64 DMG
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - name: Check out MusePrime source (this repo, clean-mac branch)
