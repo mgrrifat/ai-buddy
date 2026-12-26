@@ -12,3 +12,5 @@ and releases.
   `.app.tar.gz` update package, and `latest.json` for in-app updates.
 - Requires macOS 14+. Ad-hoc signed, not notarized: first launch,
   right-click the app and choose Open.
+
+Builds publish to this repo's Releases; the app updates from here directly.
