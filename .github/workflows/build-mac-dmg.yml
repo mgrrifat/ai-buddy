@@ -55,7 +55,7 @@ jobs:
         run: node scripts/fetch-sing-box.mjs --targets aarch64-apple-darwin
 
       - name: Build MusePrime DMG (Tauri, aarch64-apple-darwin)
-        run: npm run tauri -- build --target aarch64-apple-darwin --bundles dmg --config src-tauri/tauri.macos.conf.json --ci
+        run: npm run tauri -- build --target aarch64-apple-darwin --bundles dmg,app --config src-tauri/tauri.macos.conf.json --ci
 
       - name: Verify and stage DMG
         id: stage
@@ -65,7 +65,7 @@ jobs:
           echo "Bundle contents:"
           find src-tauri/target/aarch64-apple-darwin/release/bundle -maxdepth 3 -print || true
           DMG=$(find src-tauri/target/aarch64-apple-darwin/release/bundle -name '*.dmg' | head -n 1)
-          APP=$(find src-tauri/target/aarch64-apple-darwin/release/bundle -maxdepth 2 -name '*.app' | head -n 1)
+          APP=$(find src-tauri/target/aarch64-apple-darwin/release/bundle -maxdepth 3 -name '*.app' | head -n 1)
           if [ -z "$DMG" ]; then echo "::error::No DMG produced"; exit 1; fi
           echo "Built DMG: $DMG"
           echo "Built APP: $APP"
