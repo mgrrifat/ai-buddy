@@ -1,7 +1,7 @@
 {
-  "name": "museprime",
+  "name": "ai-buddy",
   "private": true,
-  "version": "0.9.5",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,5 +23,6 @@
     "@types/react-dom": "^19.3.0",
     "typescript": "^5.7.3",
     "vite": "^6.2.0"
-  }
+  },
+  "description": "AI Buddy \u2014 private multi-account AI workspace. Your accounts, your projects, your computer, your data."
 }

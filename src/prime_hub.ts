@@ -97,9 +97,9 @@ export const PRIME_CATEGORIES: Array<{ id: PrimeCategory; label: string }> = [
   { id: "creator", label: "Creator" },
 ];
 
-const ACCOUNT_TAGS_STORAGE_KEY = "museprime_account_tags_v1";
-const BROADCAST_HISTORY_KEY = "museprime_broadcast_history_v1";
-const PRIVACY_PIN_KEY = "museprime_privacy_pin_hash_v1";
+const ACCOUNT_TAGS_STORAGE_KEY = "aibuddy_account_tags_v1";
+const BROADCAST_HISTORY_KEY = "aibuddy_broadcast_history_v1";
+const PRIVACY_PIN_KEY = "aibuddy_privacy_pin_hash_v1";
 
 export interface BroadcastTargetResult {
   key: string;
@@ -254,7 +254,7 @@ function saveBroadcastHistory(): void {
 }
 
 async function hashPin(pin: string): Promise<string> {
-  const input = `museprime:pin:v1:${pin}`;
+  const input = `aibuddy:pin:v1:${pin}`;
   if (typeof crypto !== "undefined" && crypto.subtle) {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
     return Array.from(new Uint8Array(buf))
@@ -515,9 +515,9 @@ export function renderPrimeHomeView(
           ? `
         <header class="ph-mobile-topbar">
           <div class="ph-brand-lockup">
-            <img src="/museprime-logo-rounded.png" alt="MusePrime" class="ph-app-mark" draggable="false" />
+            <img src="/aibuddy-logo-rounded.png" alt="AI Buddy" class="ph-app-mark" draggable="false" />
             <div>
-              <div class="ph-app-title">MusePrime</div>
+              <div class="ph-app-title">AI Buddy</div>
               <div class="ph-app-subtitle">All AI accounts, one workspace</div>
             </div>
           </div>
@@ -530,7 +530,7 @@ export function renderPrimeHomeView(
           : `
         <header class="ph-desktop-header">
           <div class="ph-brand-lockup">
-            <img src="/museprime-logo-rounded.png" alt="MusePrime" class="ph-app-mark" draggable="false" />
+            <img src="/aibuddy-logo-rounded.png" alt="AI Buddy" class="ph-app-mark" draggable="false" />
             <div>
               <h1 class="ph-desktop-title">Prime Workspace</h1>
               <p class="ph-desktop-sub">Unlimited isolated AI accounts · Muse, ChatGPT, Gemini, Claude, DeepSeek, Grok &amp; Manus</p>
@@ -1048,10 +1048,10 @@ export function renderPrivacyLockOverlay(): string {
     .join("");
   const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
   return `
-    <div class="ph-lock-overlay" role="dialog" aria-modal="true" aria-label="MusePrime Privacy Lock">
+    <div class="ph-lock-overlay" role="dialog" aria-modal="true" aria-label="AI Buddy Privacy Lock">
       <div class="ph-lock-card">
-        <img src="/museprime-logo-rounded.png" alt="MusePrime" class="ph-lock-logo" draggable="false" />
-        <h2 class="ph-lock-title">MusePrime Locked</h2>
+        <img src="/aibuddy-logo-rounded.png" alt="AI Buddy" class="ph-lock-logo" draggable="false" />
+        <h2 class="ph-lock-title">AI Buddy Locked</h2>
         <p class="ph-lock-sub">Enter your 4-digit PIN to unlock your AI sessions</p>
         <div class="ph-pin-dots">${dots}</div>
         ${privacyPinError ? `<div class="ph-pin-err">${escapeHtml(privacyPinError)}</div>` : `<div class="ph-pin-err-spacer"></div>`}

@@ -143,7 +143,7 @@ fn redact_prefixed_tokens(input: &str) -> String {
         }
       }
     }
-    if rest.starts_with("DHPRO1.") || rest.starts_with("DHPOL1.") || rest.starts_with("eyJ") {
+    if rest.starts_with("AIBUDDY1.") || rest.starts_with("DHPOL1.") || rest.starts_with("eyJ") {
       let boundary_ok =
         i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || matches!(bytes[i - 1], b'_' | b'-'));
       if boundary_ok {
@@ -153,7 +153,7 @@ fn redact_prefixed_tokens(input: &str) -> String {
         }
         let tok = &input[i..j];
         let is_jwt = tok.starts_with("eyJ") && tok.split('.').count() >= 3 && tok.len() >= 24;
-        let is_dh = (tok.starts_with("DHPRO1.") || tok.starts_with("DHPOL1.")) && tok.len() >= 14;
+        let is_dh = (tok.starts_with("AIBUDDY1.") || tok.starts_with("DHPOL1.")) && tok.len() >= 14;
         if is_jwt || is_dh {
           out.push_str("<REDACTED_TOKEN>");
           i = j;
@@ -750,7 +750,7 @@ mod tests {
 Cookie: __Secure-session=super_secret_cookie_val; cf_clearance=xyz\n\
 Set-Cookie: sid=abc; HttpOnly\n\
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMifQ.signaturepart\n\
-payload {\"accessToken\":\"sk-abc1234567890def\",\"password\":\"mySecret!\",\"cookie\":\"k=v\"} token=DHPRO1.abcdef1234567890\n\
+payload {\"accessToken\":\"sk-abc1234567890def\",\"password\":\"mySecret!\",\"cookie\":\"k=v\"} token=AIBUDDY1.abcdef1234567890\n\
 proxy=http://alice:pass123@127.0.0.1:7890 user=ldjx@example.com phone=13800138000\n\
 paths /Users/ldjx/Library/Application Support /home/bob/data C:\\Users\\Administrator\\AppData";
 
@@ -761,7 +761,7 @@ paths /Users/ldjx/Library/Application Support /home/bob/data C:\\Users\\Administ
     assert!(!clean.contains("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"));
     assert!(!clean.contains("sk-abc1234567890def"));
     assert!(!clean.contains("mySecret!"));
-    assert!(!clean.contains("DHPRO1.abcdef1234567890"));
+    assert!(!clean.contains("AIBUDDY1.abcdef1234567890"));
     assert!(!clean.contains("pass123"));
     assert!(!clean.contains("ldjx@example.com"));
     assert!(!clean.contains("13800138000"));

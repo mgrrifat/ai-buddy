@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MusePrime",
-  "version": "0.9.5",
-  "identifier": "com.museprime.app",
+  "productName": "AI Buddy",
+  "version": "1.0.0",
+  "identifier": "com.aibuddy.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
