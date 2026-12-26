@@ -27,3 +27,4 @@
 - Optional self-hosted sync only (WebDAV / own server)
 
 Build retry 2026-12-27 (runner capacity).
+Build retry 2, 2026-12-27.
