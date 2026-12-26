@@ -21,7 +21,7 @@ function localizeAccountAlias(alias: string | null | undefined): string {
 function trackFeature(feature: string): void {
   const clean = feature.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "_").slice(0, 64);
   if (!clean) return;
-  void invoke("record_telemetry_feature", { feature: clean }).catch(() => {});
+  void clean; // telemetry removed in this build
 }
 
 function logClientDiagnostic(level: "INFO" | "WARN" | "ERROR", category: string, message: string): void {
@@ -20258,7 +20258,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       tab: initialTab,
       minimizeToTray: state.settings.minimizeToTray,
       preventSleep: Boolean(state.settings.preventSleep),
-      telemetryEnabled: state.settings.telemetryEnabled ?? true,
+      telemetryEnabled: state.settings.telemetryEnabled ?? false,
       diagSummary: "",
       diagPreview: null,
       diagBusy: false,

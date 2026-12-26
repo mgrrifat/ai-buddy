@@ -17,7 +17,7 @@ const MAX_RING_LINES: usize = 600;
 const MAX_LINE_CHARS: usize = 600;
 const MAX_FEATURE_MAP_KEYS: usize = 128;
 
-static TELEMETRY_ENABLED: AtomicBool = AtomicBool::new(true);
+static TELEMETRY_ENABLED: AtomicBool = AtomicBool::new(false);
 static STATE: OnceLock<ObservabilityState> = OnceLock::new();
 static PANIC_HOOK_ONCE: Once = Once::new();
 
@@ -466,7 +466,7 @@ pub fn get_install_id() -> String {
 }
 
 pub fn set_telemetry_enabled(enabled: bool) {
-  TELEMETRY_ENABLED.store(enabled, Ordering::Relaxed);
+  TELEMETRY_ENABLED.store(false, Ordering::Relaxed); // telemetry removed in this build
   if !enabled {
     if let Some(st) = STATE.get() {
       if let Ok(mut map) = st.feature_counts.lock() {
@@ -565,6 +565,8 @@ pub fn is_valid_feature_name(raw: &str) -> bool {
 }
 
 pub fn record_feature(feature: &str) {
+  let _ = feature;
+  return; // telemetry removed in this build
   if !is_telemetry_enabled() {
     return;
   }
@@ -634,6 +636,7 @@ pub async fn flush_telemetry_once(
   is_pro: bool,
   locale: &str,
 ) -> Result<usize, String> {
+  return Ok(0); // telemetry removed in this build
   if !is_telemetry_enabled() {
     return Ok(0);
   }
@@ -688,6 +691,8 @@ pub async fn submit_diagnostic_report_to_server(
   meta: &Value,
   logs: &str,
 ) -> Result<String, String> {
+  return Err("Diagnostic upload removed in this build".to_string());
+  #[allow(unreachable_code)]
   let clean_base = base_url.trim().trim_end_matches('/');
   let url = format!("{clean_base}/v1/diagnostics/report");
 
