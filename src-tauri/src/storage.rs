@@ -3365,6 +3365,23 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         .get("automation")
         .and_then(|v| serde_json::from_value::<GroupAutomationConfig>(v.clone()).ok())
         .unwrap_or_default();
+      let project_folder = item_obj
+        .get("projectFolder")
+        .or_else(|| item_obj.get("project_folder"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .filter(|s| !s.trim().is_empty());
+      let project_instructions = item_obj
+        .get("projectInstructions")
+        .or_else(|| item_obj.get("project_instructions"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+      let project_computer_use = item_obj
+        .get("projectComputerUse")
+        .or_else(|| item_obj.get("project_computer_use"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
 
       group_chats.push(GroupChatRecord {
         id,
@@ -3385,6 +3402,9 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         task_cards,
         relay_templates,
         automation,
+        project_folder,
+        project_instructions,
+        project_computer_use,
       });
     }
   }

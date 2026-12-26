@@ -217,6 +217,9 @@ impl Writer<'_> {
         task_cards: group.task_cards.clone(),
         relay_templates: group.relay_templates.clone(),
         automation: group.automation.clone(),
+        project_folder: group.project_folder.clone(),
+        project_instructions: group.project_instructions.clone(),
+        project_computer_use: group.project_computer_use,
         members: Vec::new(), messages: Vec::new(),
       };
       self.put("groups", "", &group.id, position, &head)?;
@@ -747,6 +750,9 @@ mod tests {
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
       automation: Default::default(),
+      project_folder: None,
+      project_instructions: String::new(),
+      project_computer_use: false,
     }
   }
 

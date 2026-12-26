@@ -352,6 +352,9 @@
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
       automation: Default::default(),
+      project_folder: None,
+      project_instructions: String::new(),
+      project_computer_use: false,
       messages: vec![
         GroupChatMessage {
           id: "msg-old-removed".to_string(),
@@ -2087,6 +2090,9 @@
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
       automation: Default::default(),
+      project_folder: None,
+      project_instructions: String::new(),
+      project_computer_use: false,
       messages: vec![
         GroupChatMessage {
           id: "u1".to_string(),
