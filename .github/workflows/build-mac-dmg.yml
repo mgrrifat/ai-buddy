@@ -1,0 +1,140 @@
+name: Build MusePrime macOS DMG (Apple Silicon)
+
+on:
+  push:
+    branches: [clean-mac]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: macOS arm64 DMG
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out MusePrime source (this repo, clean-mac branch)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Add macOS bundle config (sing-box sidecar + ad-hoc signing)
+        run: |
+          cat > src-tauri/tauri.macos.conf.json <<'EOF'
+          {
+            "bundle": {
+              "externalBin": ["binaries/sing-box"],
+              "macOS": {
+                "minimumSystemVersion": "14.0",
+                "signingIdentity": "-"
+              }
+            }
+          }
+          EOF
+          cat src-tauri/tauri.macos.conf.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Fetch sing-box sidecar (darwin arm64)
+        run: node scripts/fetch-sing-box.mjs --targets aarch64-apple-darwin
+
+      - name: Build MusePrime DMG (Tauri, aarch64-apple-darwin)
+        run: npm run tauri -- build --target aarch64-apple-darwin --bundles dmg --config src-tauri/tauri.macos.conf.json --ci
+
+      - name: Verify and stage DMG
+        id: stage
+        run: |
+          set -uo pipefail
+          VER=$(node -p "require('./package.json').version")
+          echo "Bundle contents:"
+          find src-tauri/target/aarch64-apple-darwin/release/bundle -maxdepth 3 -print || true
+          DMG=$(find src-tauri/target/aarch64-apple-darwin/release/bundle -name '*.dmg' | head -n 1)
+          APP=$(find src-tauri/target/aarch64-apple-darwin/release/bundle -maxdepth 2 -name '*.app' | head -n 1)
+          if [ -z "$DMG" ]; then echo "::error::No DMG produced"; exit 1; fi
+          echo "Built DMG: $DMG"
+          echo "Built APP: $APP"
+          mkdir -p out
+          OUT="MusePrime_${VER}_aarch64_clean.dmg"
+          cp "$DMG" "out/$OUT" || exit 1
+          (cd out && shasum -a 256 "$OUT" > "$OUT.sha256" && cat "$OUT.sha256" && ls -lh)
+          if [ -n "$APP" ]; then
+            TAR="MusePrime_${VER}_aarch64.app.tar.gz"
+            tar -czf "out/$TAR" -C "$(dirname "$APP")" "$(basename "$APP")"
+            TAR_SHA=$(shasum -a 256 "out/$TAR" | awk '{print $1}')
+            TAR_SIZE=$(stat -f%z "out/$TAR")
+            TAG="macos-dmg-v${VER}-clean"
+            python3 - "$VER" "$TAG" "$TAR" "$TAR_SHA" "$TAR_SIZE" <<'PYEOF'
+          import json, sys, datetime
+          ver, tag, tar, sha, size = sys.argv[1:6]
+          manifest = {
+              "version": ver,
+              "notes": "Clean build: telemetry removed, updater via owner GitHub repo, Emerald & Champagne redesign.",
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "release_page_url": f"https://github.com/mgrrifat/museprime/releases/tag/{tag}",
+              "platforms": {
+                  "macos": {
+                      "url": f"https://github.com/mgrrifat/museprime/releases/download/{tag}/{tar}",
+                      "sha256": sha,
+                      "filename": tar,
+                      "size": int(size),
+                  }
+              },
+          }
+          open("out/latest.json", "w").write(json.dumps(manifest, indent=2))
+          print(json.dumps(manifest, indent=2))
+          PYEOF
+            ls -lh out
+          else
+            echo "::error::No .app bundle found for update package"; exit 1
+          fi
+          hdiutil verify "$DMG" || echo "::warning::hdiutil verify reported a problem"
+          if [ -n "$APP" ]; then
+            ls -la "$APP/Contents/MacOS/" || true
+            for bin in "$APP"/Contents/MacOS/*; do file "$bin" || true; done
+            codesign -dv "$APP" 2>&1 | head -5 || true
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload DMG artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: museprime-macos-arm64-dmg
+          path: |
+            out/*.dmg
+            out/*.sha256
+            out/*.app.tar.gz
+            out/latest.json
+          if-no-files-found: error
+
+      - name: Publish DMG as a release on this build repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.stage.outputs.version }}
+          FILE: ${{ steps.stage.outputs.file }}
+        run: |
+          set -euo pipefail
+          TAG="macos-dmg-v${VER}-clean"
+          NOTES="MusePrime ${VER} macOS Apple Silicon (arm64) DMG, built from this repo, clean-mac branch (fork of shihabx01/museprime) with telemetry and diagnostic upload removed, updater repointed to this repo for in-app updates, plus Emerald & Champagne redesign. Ad-hoc signed, not notarized: on first launch right-click the app and choose Open, or remove quarantine. Requires macOS 14+."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "MusePrime ${VER} macOS DMG (arm64, clean + redesign)" --notes "$NOTES"
+          fi
