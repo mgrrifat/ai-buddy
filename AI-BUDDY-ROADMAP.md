@@ -25,3 +25,5 @@
 ## Data ownership
 - Local-first storage on the Mac; export/import everything
 - Optional self-hosted sync only (WebDAV / own server)
+
+Build retry 2026-12-27 (runner capacity).
