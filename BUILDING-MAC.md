@@ -14,3 +14,4 @@ and releases.
   right-click the app and choose Open.
 
 Builds publish to this repo's Releases; the app updates from here directly.
+Runner capacity retry: build re-triggered 2026-12-26.
