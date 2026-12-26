@@ -722,6 +722,9 @@ export interface GroupChatRecord {
   allowRelayReturn?: boolean;
   maxRevisitsPerMember?: number;
   taskCards?: GroupTaskCard[];
+  projectFolder?: string | null;
+  projectInstructions?: string;
+  projectComputerUse?: boolean;
   relayTemplates?: GroupRelayTemplate[];
   automation?: GroupAutomationConfig;
 }

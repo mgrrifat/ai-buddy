@@ -17,6 +17,27 @@ pub struct DesktopQueueStatus {
   pub waiting_count: usize,
 }
 
+
+/// AI Buddy: local audit log of every computer action, in the user's home.
+pub fn audit_desktop_action(name: &str, caller: Option<&str>, ok: bool, detail: &str) {
+  let home = std::env::var("HOME").unwrap_or_default();
+  if home.is_empty() { return; }
+  let dir = std::path::Path::new(&home).join("Library/Application Support/com.aibuddy.app");
+  let _ = std::fs::create_dir_all(&dir);
+  let ts = std::time::SystemTime::now()
+    .duration_since(std::time::UNIX_EPOCH)
+    .map(|d| d.as_secs())
+    .unwrap_or(0);
+  let line = serde_json::json!({
+    "ts": ts, "tool": name, "caller": caller, "ok": ok,
+    "detail": detail.chars().take(300).collect::<String>(),
+  });
+  use std::io::Write;
+  if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("computer-audit.log")) {
+    let _ = writeln!(f, "{line}");
+  }
+}
+
 pub fn needs_global_queue(tool_name: &str, settings: &ComputerUseSettings) -> bool {
   match tool_name {
     "desktop_mouse"
@@ -3348,7 +3369,9 @@ $title = if ($win) {{ [string]$win.Current.Name }} else {{ '' }}
       return Err("已触发急停，中止执行".to_string());
     }
     if !needs_global_queue(name, settings) {
-      return run_desktop_tool_inner(name, args, settings).await;
+      let result = run_desktop_tool_inner(name, args, settings).await;
+      audit_desktop_action(name, caller, result.is_ok(), &args.to_string());
+      return result;
     }
     let q = global_queue();
     let ticket = WaitingTicket::enter(q);
@@ -3372,7 +3395,9 @@ $title = if ($win) {{ [string]$win.Current.Name }} else {{ '' }}
     };
     drop(ticket);
     let _active_guard = ActiveSlotGuard::enter(q, name, caller);
-    run_desktop_tool_inner(name, args, settings).await
+    let result = run_desktop_tool_inner(name, args, settings).await;
+    audit_desktop_action(name, caller, result.is_ok(), &args.to_string());
+    result
   }
 
   pub async fn execute_desktop_tool(

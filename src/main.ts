@@ -476,8 +476,11 @@ type ModalMode =
   | {
       kind: "group-knowledge";
       group: GroupChatRecord;
-      tab: "context" | "skills" | "roles" | "templates" | "automation" | "adapters";
+      tab: "project" | "context" | "skills" | "roles" | "templates" | "automation" | "adapters";
       contextDraft: string;
+      projectFolderDraft: string;
+      projectInstructionsDraft: string;
+      projectComputerUseDraft: boolean;
       skillsDraft: GroupSharedSkill[];
       rolesDraft: GroupMemberRole[];
       skillNameDraft: string;
@@ -5734,10 +5737,9 @@ function renderDesktopDetailDrawer(
               <span class="wx-brand-tag group">${escapeHtml(modeLabel)}</span>
             </div>
             <div class="wx-drawer-kv"><span>${tHtml("成员数量")}</span><strong>${tHtml("{0} 个", group.members.length)}</strong></div>
-            ${hasProExtensions() ? `<div class="wx-drawer-kv"><span>${tHtml("进行中任务")}</span><strong>${tHtml("{0} / {1}", activeCardCount, cards.length)}</strong></div>` : ""}
+            <div class="wx-drawer-kv"><span>${tHtml("进行中任务")}</span><strong>${tHtml("{0} / {1}", activeCardCount, cards.length)}</strong></div>
             <div class="wx-drawer-kv"><span>${tHtml("共享技能")}</span><strong>${tHtml("{0} 启用", group.sharedSkills.filter((s) => s.enabled).length)}</strong></div>
           </div>
-          ${hasProExtensions() ? `
           <div class="wx-drawer-section-head">
             <span class="wx-drawer-section-title" style="margin:0;">${tHtml("任务卡 ({0})", cards.length)}</span>
             <button id="drawer-task-new-toggle-btn" class="mini-btn primary-text" type="button">${drawerTaskFormOpen ? tHtml("收起") : tHtml("+ 新建")}</button>
@@ -5763,7 +5765,6 @@ function renderDesktopDetailDrawer(
             <button class="mini-btn ${groupTaskFilter === "done" ? "primary-text" : ""}" data-task-filter="done" type="button">${tHtml("已完成")}</button>
           </div>
           <div class="wx-task-cards-list">${taskCardsHtml || `<div class="modal-hint" style="margin:4px 0;">${tHtml("暂无任务卡（A2A 接力发送时自动建卡）")}</div>`}</div>
-          ` : ""}
           <div class="wx-drawer-section-title">${tHtml("群成员 ({0})", group.members.length)}</div>
           <div class="wx-drawer-member-grid">
             ${group.members
@@ -9847,7 +9848,20 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     const latestGroup = state.groupChats.find((g) => g.id === kModal.group.id) ?? kModal.group;
 
     let tabBody = "";
-    if (kModal.tab === "context") {
+    if (kModal.tab === "project") {
+      tabBody = `
+        <div class="modal-desc">Bind this group to a project folder on your Mac. Every account (Muse, Gemini, ChatGPT, Claude and more) works on the same project with the same instructions. All data stays on your computer.</div>
+        <label class="modal-desc" for="modal-project-folder-input">Project folder</label>
+        <input id="modal-project-folder-input" class="modal-input" maxlength="1024" placeholder="/Users/you/Projects/my-project" value="${escapeHtml(kModal.projectFolderDraft)}" ${saving ? "disabled" : ""} />
+        <label class="modal-desc" for="modal-project-instructions-input">Project instructions for all accounts</label>
+        <textarea id="modal-project-instructions-input" class="modal-textarea" rows="6" maxlength="8000" placeholder="Goal, rules, stack, what done looks like..." ${saving ? "disabled" : ""}>${escapeHtml(kModal.projectInstructionsDraft)}</textarea>
+        <label class="modal-check-row ext-cap-check">
+          <input id="modal-project-cu-checkbox" class="setting-checkbox" type="checkbox" ${kModal.projectComputerUseDraft ? "checked" : ""} ${saving ? "disabled" : ""} />
+          <span>Allow computer use for this project (files, shell, apps; risky actions ask you first; every action is logged locally)</span>
+        </label>
+        <div class="modal-hint">Tip: also enable Computer Use in Brain settings and grant macOS Screen Recording + Accessibility so accounts can see and operate your Mac when needed.</div>
+      `;
+    } else if (kModal.tab === "context") {
       tabBody = `
         <div class="modal-desc">${tHtml("所有被 @ 唤醒的成员在首次进入或配置变更后自动增量同步此上下文，API / CLI 成员每轮自动携带。")}</div>
         <textarea
@@ -10145,6 +10159,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
         <div class="modal-card group-knowledge-modal-card">
           <div class="modal-title">${tHtml("共享上下文 & 技能 · {0}", escapeHtml(latestGroup.name))}</div>
           <div class="knowledge-tabs">
+            <button class="knowledge-tab ${kModal.tab === "project" ? "active" : ""}" data-knowledge-tab="project" type="button" ${saving ? "disabled" : ""}>Project</button>
             <button class="knowledge-tab ${kModal.tab === "context" ? "active" : ""}" data-knowledge-tab="context" type="button" ${saving ? "disabled" : ""}>${tHtml("共享上下文")}</button>
             <button class="knowledge-tab ${kModal.tab === "skills" ? "active" : ""}" data-knowledge-tab="skills" type="button" ${saving ? "disabled" : ""}>${tHtml("共享技能 ({0})", enabledCount)}</button>
             <button class="knowledge-tab ${kModal.tab === "roles" ? "active" : ""}" data-knowledge-tab="roles" type="button" ${saving ? "disabled" : ""}>${tHtml("分工 &amp; 笔记")}</button>
@@ -14551,7 +14566,7 @@ async function openEditGroupModal(group: GroupChatRecord): Promise<void> {
 
 async function openGroupKnowledgeModal(
   group: GroupChatRecord,
-  tab: "context" | "skills" | "roles" | "templates" | "automation" | "adapters" = "context"
+  tab: "project" | "context" | "skills" | "roles" | "templates" | "automation" | "adapters" = "project"
 ): Promise<void> {
   const safeTab =
     !hasProExtensions() && (tab === "templates" || tab === "automation") ? "context" : tab;
@@ -14561,6 +14576,9 @@ async function openGroupKnowledgeModal(
     group,
     tab: safeTab,
     contextDraft: group.sharedContext ?? "",
+    projectFolderDraft: group.projectFolder ?? "",
+    projectInstructionsDraft: group.projectInstructions ?? "",
+    projectComputerUseDraft: Boolean(group.projectComputerUse),
     skillsDraft: (group.sharedSkills ?? []).map((s) => ({ ...s })),
     rolesDraft: (group.memberRoles ?? []).map((r) => ({
       member: { ...r.member },
@@ -16218,6 +16236,8 @@ function render(): void {
     "modal-im-qq-secret-input",
     "modal-group-name-input",
     "modal-group-context-input",
+    "modal-project-folder-input",
+    "modal-project-instructions-input",
     "modal-skill-name-input",
     "modal-skill-desc-input",
     "modal-skill-content-input",
@@ -16632,7 +16652,7 @@ function bindGroupLiveStatusEvents(): void {
       const cid = btn.dataset.summaryCardToggleId;
       const nextStatus = btn.dataset.summaryCardNextStatus as GroupTaskCardStatus | undefined;
       if (!cid || !nextStatus) return;
-      await callCommand("plugin:pro|update_group_task_card_status", {
+      await callCommand("update_group_task_card_status", {
         groupId: gid,
         cardId: cid,
         status: nextStatus,
@@ -18466,7 +18486,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         uuid: drawerTaskOwnerDraft.slice(sep + 2),
       };
     }
-    const ok = await callCommand("plugin:pro|upsert_group_task_card", {
+    const ok = await callCommand("upsert_group_task_card", {
       groupId: gid,
       cardId: null,
       title: drawerTaskTitleDraft.trim(),
@@ -18498,7 +18518,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       const gid = state.activeGroupId;
       const cid = sel.dataset.taskCardStatusId;
       if (!gid || !cid) return;
-      await callCommand("plugin:pro|update_group_task_card_status", {
+      await callCommand("update_group_task_card_status", {
         groupId: gid,
         cardId: cid,
         status: sel.value as GroupTaskCardStatus,
@@ -18538,7 +18558,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       const gid = state.activeGroupId;
       const cid = btn.dataset.deleteTaskCardId;
       if (!gid || !cid) return;
-      await callCommand("plugin:pro|delete_group_task_card", { groupId: gid, cardId: cid });
+      await callCommand("delete_group_task_card", { groupId: gid, cardId: cid });
     });
   });
 
@@ -24895,6 +24915,22 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     }
   });
 
+  const projFolderEl = document.querySelector<HTMLInputElement>("#modal-project-folder-input");
+  projFolderEl?.addEventListener("input", () => {
+    if (modal.kind !== "group-knowledge") return;
+    modal.projectFolderDraft = projFolderEl.value;
+  });
+  const projInstrEl = document.querySelector<HTMLTextAreaElement>("#modal-project-instructions-input");
+  projInstrEl?.addEventListener("input", () => {
+    if (modal.kind !== "group-knowledge") return;
+    modal.projectInstructionsDraft = projInstrEl.value;
+  });
+  const projCuEl = document.querySelector<HTMLInputElement>("#modal-project-cu-checkbox");
+  projCuEl?.addEventListener("change", () => {
+    if (modal.kind !== "group-knowledge") return;
+    modal.projectComputerUseDraft = projCuEl.checked;
+  });
+
   document.querySelectorAll<HTMLButtonElement>("[data-add-skill-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (modal.kind !== "group-knowledge" || modal.saving) return;
@@ -26683,6 +26719,9 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         const knowledgeOk = await callCommand("update_group_knowledge", {
           groupId: currentModal.group.id,
           sharedContext: currentModal.contextDraft.trim(),
+          projectFolder: currentModal.projectFolderDraft.trim() || null,
+          projectInstructions: currentModal.projectInstructionsDraft.trim(),
+          projectComputerUse: currentModal.projectComputerUseDraft,
           sharedSkills: currentModal.skillsDraft,
           memberRoles: currentModal.rolesDraft
             .map((r) => ({

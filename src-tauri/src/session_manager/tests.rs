@@ -535,6 +535,9 @@
         "新上下文：已通过压力测试".to_string(),
         new_skill,
         new_roles,
+        None,
+        String::new(),
+        false,
       )
       .await
       .unwrap();
@@ -713,6 +716,9 @@
         task_cards: Vec::new(),
         relay_templates: Vec::new(),
         automation: Default::default(),
+        project_folder: None,
+        project_instructions: String::new(),
+        project_computer_use: false,
       });
     }
 
@@ -876,6 +882,9 @@
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
       automation: Default::default(),
+        project_folder: None,
+        project_instructions: String::new(),
+        project_computer_use: false,
     });
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
 
@@ -1008,6 +1017,9 @@
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
       automation: Default::default(),
+        project_folder: None,
+        project_instructions: String::new(),
+        project_computer_use: false,
     });
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
 
@@ -1142,6 +1154,9 @@
         task_cards: Vec::new(),
         relay_templates: Vec::new(),
         automation: Default::default(),
+        project_folder: None,
+        project_instructions: String::new(),
+        project_computer_use: false,
       }],
       external_agents: Vec::new(),
       cue_direct_chats: Vec::new(),
@@ -1632,6 +1647,9 @@
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
       automation: Default::default(),
+        project_folder: None,
+        project_instructions: String::new(),
+        project_computer_use: false,
     });
 
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
@@ -1740,6 +1758,9 @@
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
       automation: Default::default(),
+        project_folder: None,
+        project_instructions: String::new(),
+        project_computer_use: false,
     });
 
     // 撤销 append 恢复原文

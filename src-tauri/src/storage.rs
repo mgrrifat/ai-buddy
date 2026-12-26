@@ -1545,6 +1545,12 @@ pub struct GroupChatRecord {
   pub relay_templates: Vec<GroupRelayTemplate>,
   #[serde(default)]
   pub automation: GroupAutomationConfig,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub project_folder: Option<String>,
+  #[serde(default)]
+  pub project_instructions: String,
+  #[serde(default)]
+  pub project_computer_use: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

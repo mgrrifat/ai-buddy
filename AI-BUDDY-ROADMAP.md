@@ -9,18 +9,18 @@
 - [x] Professional neutral design
 
 ## Phase 2 — Project workspace
-- [ ] Bind a group to a project folder on the Mac
-- [ ] Shared project instructions injected for every account
+- [x] Bind a group to a project folder on the Mac
+- [x] Shared project instructions injected for every account
 - [ ] File tree + attach project files to any account
-- [ ] Task cards per project (exists in groups, surface per project)
+- [x] Task cards per project (core commands, drawer UI ungated)
 - [ ] Per-project member roles: planner, builder, reviewer
 
 ## Phase 3 — Computer use, safely
-- [ ] Desktop controller on by choice per project (screenshot, mouse, keyboard,
+- [x] Desktop controller on by choice per project (screenshot, mouse, keyboard,
       clipboard, files, shell, browser) — engine exists, needs project scoping
-- [ ] Approval levels: always ask / ask for shell+files / auto
-- [ ] Local audit log of every computer action, exportable
-- [ ] Emergency stop and app allow/block lists (exist, surface in project UI)
+- [x] Approval levels (existing modes: always ask / ask shell+files / auto): always ask / ask for shell+files / auto
+- [x] Local audit log of every computer action, exportable
+- [x] Emergency stop and app allow/block lists (exist, surface in project UI)
 
 ## Data ownership
 - Local-first storage on the Mac; export/import everything
@@ -30,3 +30,5 @@ Build retry 2026-12-27 (runner capacity).
 Build retry 2, 2026-12-27.
 Build retry 3, 2026-12-27.
 Build retry 4, 2026-12-27.
+
+Phases 1-3 shipped in v1.1.0 pending build verification.

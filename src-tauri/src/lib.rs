@@ -37,7 +37,7 @@ use session_manager::{
 use site_adapters::SiteAdaptersSnapshot;
 use storage::{
   AccountKey, BrowserBridgeStatus, ComputerUseSettings, ExternalAgentKind,
-  GroupMemberRole, GroupSharedSkill, GroupWorkflowMode, ImChannelConfig, ImChannelRuntimeStatus,
+  GroupMemberRole, GroupSharedSkill, GroupTaskCardStatus, GroupWorkflowMode, ImChannelConfig, ImChannelRuntimeStatus,
   ImWechatQrPollResult, ImWechatQrStartResult, LocalMcpStatus, McpServerConfig, McpToolTestResult,
   SubscriptionNode,
 };
@@ -3047,15 +3047,66 @@ async fn update_group_knowledge(
   shared_context: String,
   shared_skills: Vec<GroupSharedSkill>,
   member_roles: Vec<GroupMemberRole>,
+  project_folder: Option<String>,
+  project_instructions: Option<String>,
+  project_computer_use: Option<bool>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
     return Err("仅账号管理页可以保存群聊知识配置".to_string());
   }
   let snap = mgr
-    .update_group_knowledge(group_id.clone(), shared_context, shared_skills, member_roles)
+    .update_group_knowledge(
+      group_id.clone(),
+      shared_context,
+      shared_skills,
+      member_roles,
+      project_folder,
+      project_instructions.unwrap_or_default(),
+      project_computer_use.unwrap_or(false),
+    )
     .await?;
   mgr.enqueue_group_upsert_by_id(&app, &group_id).await;
   Ok(snap)
+}
+
+
+#[tauri::command]
+async fn upsert_group_task_card(
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  group_id: String,
+  card_id: Option<String>,
+  title: String,
+  owner: Option<AccountKey>,
+  step_label: Option<String>,
+  deliverable_path: Option<String>,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" { return Err("manager only".to_string()); }
+  mgr.upsert_group_task_card(group_id, card_id, title, owner, step_label, deliverable_path).await
+}
+
+#[tauri::command]
+async fn update_group_task_card_status(
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  group_id: String,
+  card_id: String,
+  status: GroupTaskCardStatus,
+  owner: Option<AccountKey>,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" { return Err("manager only".to_string()); }
+  mgr.update_group_task_card_status(group_id, card_id, status, owner).await
+}
+
+#[tauri::command]
+async fn delete_group_task_card(
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  group_id: String,
+  card_id: String,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" { return Err("manager only".to_string()); }
+  mgr.delete_group_task_card(group_id, card_id).await
 }
 
 #[tauri::command]
@@ -3958,6 +4009,9 @@ pub fn run() {
       start_group_new_topic,
       update_group_knowledge,
       append_group_shared_context,
+      upsert_group_task_card,
+      update_group_task_card_status,
+      delete_group_task_card,
       upsert_external_agent,
       delete_external_agent,
       fetch_openai_models,

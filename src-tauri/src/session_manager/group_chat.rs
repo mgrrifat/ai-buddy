@@ -531,6 +531,9 @@ impl SessionManager {
         task_cards: Vec::new(),
         relay_templates: Vec::new(),
         automation: Default::default(),
+        project_folder: None,
+        project_instructions: String::new(),
+        project_computer_use: false,
       };
       let new_id = record.id.clone();
       let group_payload = Self::group_metadata_event_payload(&record);
@@ -656,6 +659,9 @@ impl SessionManager {
     shared_context: String,
     shared_skills: Vec<GroupSharedSkill>,
     member_roles: Vec<GroupMemberRole>,
+    project_folder: Option<String>,
+    project_instructions: String,
+    project_computer_use: bool,
   ) -> Result<ManagerSnapshot, String> {
     let clean_context: String = shared_context.trim().chars().take(8000).collect();
 
@@ -745,6 +751,12 @@ impl SessionManager {
       }
     }
     locked.store.group_chats[idx].shared_context = clean_context;
+    locked.store.group_chats[idx].project_folder = project_folder
+      .map(|f| f.trim().chars().take(1024).collect::<String>())
+      .filter(|f| !f.is_empty());
+    locked.store.group_chats[idx].project_instructions =
+      project_instructions.trim().chars().take(8000).collect();
+    locked.store.group_chats[idx].project_computer_use = project_computer_use;
     locked.store.group_chats[idx].shared_skills = clean_skills;
     locked.store.group_chats[idx].member_roles = clean_roles;
     if !changed_cue_role_members.is_empty() {
@@ -766,6 +778,99 @@ impl SessionManager {
       .group_member_context_ids
       .retain(|(gid, _), _| gid != &group_id);
 
+    Ok(Self::snapshot_from_locked(&locked))
+  }
+
+
+  pub async fn upsert_group_task_card(
+    &self,
+    group_id: String,
+    card_id: Option<String>,
+    title: String,
+    owner: Option<AccountKey>,
+    step_label: Option<String>,
+    deliverable_path: Option<String>,
+  ) -> Result<ManagerSnapshot, String> {
+    let clean_title: String = title.trim().chars().take(120).collect();
+    if clean_title.is_empty() {
+      return Err("Task title is required".to_string());
+    }
+    let mut locked = self.inner.lock().await;
+    let idx = locked.store.group_chats.iter().position(|g| g.id == group_id)
+      .ok_or_else(|| "Group not found".to_string())?;
+    let now = now_ms();
+    if let Some(cid) = card_id.filter(|c| !c.trim().is_empty()) {
+      let card = locked.store.group_chats[idx].task_cards.iter_mut().find(|c| c.id == cid)
+        .ok_or_else(|| "Task card not found".to_string())?;
+      card.title = clean_title;
+      if owner.is_some() { card.current_owner = owner; }
+      if let Some(step) = step_label { card.step_label = step.trim().chars().take(80).collect(); }
+      card.updated_at_ms = now;
+    } else {
+      let mut deliverables = Vec::new();
+      if let Some(path) = deliverable_path.map(|d| d.trim().to_string()).filter(|d| !d.is_empty()) {
+        deliverables.push(crate::storage::TaskDeliverable {
+          id: Uuid::new_v4().hyphenated().to_string(),
+          kind: if path.starts_with("http") { "url".to_string() } else { "file".to_string() },
+          label: path.clone(),
+          path_or_url: path,
+          from_member: owner.clone(),
+          from_name: String::new(),
+          created_at_ms: now,
+        });
+      }
+      locked.store.group_chats[idx].task_cards.push(crate::storage::GroupTaskCard {
+        id: Uuid::new_v4().hyphenated().to_string(),
+        title: clean_title,
+        status: Default::default(),
+        root_user_msg_id: None,
+        current_owner: owner,
+        current_owner_name: String::new(),
+        step_label: step_label.unwrap_or_default().trim().chars().take(80).collect(),
+        hop_count: 0,
+        template_id: None,
+        template_step_index: None,
+        deliverables,
+        last_error: None,
+        created_at_ms: now,
+        updated_at_ms: now,
+        last_nudged_at_ms: None,
+        escalated_at_ms: None,
+      });
+    }
+    locked.persist_metadata()?;
+    Ok(Self::snapshot_from_locked(&locked))
+  }
+
+  pub async fn update_group_task_card_status(
+    &self,
+    group_id: String,
+    card_id: String,
+    status: crate::storage::GroupTaskCardStatus,
+    owner: Option<AccountKey>,
+  ) -> Result<ManagerSnapshot, String> {
+    let mut locked = self.inner.lock().await;
+    let idx = locked.store.group_chats.iter().position(|g| g.id == group_id)
+      .ok_or_else(|| "Group not found".to_string())?;
+    let card = locked.store.group_chats[idx].task_cards.iter_mut().find(|c| c.id == card_id)
+      .ok_or_else(|| "Task card not found".to_string())?;
+    card.status = status;
+    if owner.is_some() { card.current_owner = owner; }
+    card.updated_at_ms = now_ms();
+    locked.persist_metadata()?;
+    Ok(Self::snapshot_from_locked(&locked))
+  }
+
+  pub async fn delete_group_task_card(
+    &self,
+    group_id: String,
+    card_id: String,
+  ) -> Result<ManagerSnapshot, String> {
+    let mut locked = self.inner.lock().await;
+    let idx = locked.store.group_chats.iter().position(|g| g.id == group_id)
+      .ok_or_else(|| "Group not found".to_string())?;
+    locked.store.group_chats[idx].task_cards.retain(|c| c.id != card_id);
+    locked.persist_metadata()?;
     Ok(Self::snapshot_from_locked(&locked))
   }
 
@@ -4313,6 +4418,24 @@ impl SessionManager {
             Self::sanitize_shared_context_for_prompt(&group.shared_context)
           };
           sys_sections.push(format!("参考背景：\n{ctx_snip}"));
+        }
+        {
+          let folder = group.project_folder.as_deref().unwrap_or("").trim();
+          let instr = group.project_instructions.trim();
+          if !folder.is_empty() || !instr.is_empty() {
+            let mut proj = String::from("[AI Buddy Project] You are working with other AI accounts on the same project.");
+            if !folder.is_empty() {
+              proj.push_str(&format!("\nProject folder on the user's computer: {folder}"));
+              proj.push_str("\nRead and edit project files there when needed; keep changes inside this folder unless the user says otherwise.");
+            }
+            if !instr.is_empty() {
+              proj.push_str(&format!("\nProject instructions:\n{instr}"));
+            }
+            if group.project_computer_use {
+              proj.push_str("\nComputer use is enabled for this project: you may use the desktop controller tools when the task needs the computer, and risky actions will ask the user for approval.");
+            }
+            sys_sections.push(proj);
+          }
         }
         if !enabled_skills.is_empty() {
           let skill_lines = format_skill_lines(4000);
