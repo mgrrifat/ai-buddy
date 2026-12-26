@@ -1917,6 +1917,35 @@ const GROUP_SKILL_PRESETS: Array<Omit<GroupSharedSkill, "id" | "enabled">> = [
     name: "交叉事实核查",
     description: "要求先指出前序发言或前提中的漏洞，再补充新结论。",
     content: "若共享上下文或前序成员发言存在矛盾、假设漏洞或遗漏，请先指出修正，再给出补充判断。",
+  },  {
+    name: "Project Planner",
+    description: "Break the project goal into owned, verifiable steps.",
+    content: "Act as project planner: break the goal into small owned steps with clear done criteria, name blockers early, and keep a visible task list. Update task cards as work moves.",
+  },
+  {
+    name: "Builder",
+    description: "Implement in the project folder and verify.",
+    content: "Act as builder: work inside the project folder, make the smallest complete change, run the relevant build or tests, and report exactly what changed with evidence. Never claim done without verification.",
+  },
+  {
+    name: "Code Reviewer",
+    description: "Review diffs for bugs, security, and scope.",
+    content: "Act as reviewer: check correctness, edge cases, security, data loss, and scope creep. Lead with concrete findings and file references, then a clear approve or request-changes verdict.",
+  },
+  {
+    name: "Researcher",
+    description: "Evidence-first research with sources.",
+    content: "Act as researcher: verify facts from primary sources, separate confirmed from unverified, cite sources, and end with a decision-ready summary.",
+  },
+  {
+    name: "QA Tester",
+    description: "Test like a real user and report repro steps.",
+    content: "Act as QA: test the real user flow, try edge cases, and report each issue with exact reproduction steps, expected vs actual, and severity.",
+  },
+  {
+    name: "Computer Operator",
+    description: "Use the Mac carefully with approval and audit.",
+    content: "When computer use is enabled for this project, use the desktop controller only where needed, prefer project-folder files and shell over GUI clicking, ask before risky or irreversible actions, and summarize every action taken.",
   },
 ];
 
