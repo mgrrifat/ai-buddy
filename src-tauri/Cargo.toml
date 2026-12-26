@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 
 [lib]
-name = "museprime_lib"
+name = "aibuddy_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
